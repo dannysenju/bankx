@@ -1,0 +1,23 @@
+databaseChangeLog:
+  - changeSet:
+      id: 004-seed-clients
+      author: admin
+      changes:
+        - insert:
+            tableName: client
+            columns:
+              - column: { name: client_id, value: "1061715643" }
+              - column: { name: name, value: Jose Lema }
+              - column: { name: status, value: ACTIVE }
+        - insert:
+            tableName: client
+            columns:
+              - column: { name: client_id, value: "1045789632" }
+              - column: { name: name, value: Marianela Montalvo }
+              - column: { name: status, value: ACTIVE }
+        - insert:
+            tableName: client
+            columns:
+              - column: { name: client_id, value: "1098765432" }
+              - column: { name: name, value: Juan Osorio }
+              - column: { name: status, value: ACTIVE }

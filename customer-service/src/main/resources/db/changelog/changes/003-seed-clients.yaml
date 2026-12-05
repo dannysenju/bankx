@@ -1,0 +1,56 @@
+databaseChangeLog:
+  - changeSet:
+      id: 003-seed-clients
+      author: admin
+      changes:
+        - insert:
+            tableName: person
+            columns:
+              - column: { name: id, valueNumeric: 1 }
+              - column: { name: name, value: Jose Lema }
+              - column: { name: gender, value: M }
+              - column: { name: birth_date, valueDate: "1985-03-12" }
+              - column: { name: identification, value: "1061715643" }
+              - column: { name: address, value: Otavalo sn y principal }
+              - column: { name: phone, value: "098254785" }
+        - insert:
+            tableName: client
+            columns:
+              - column: { name: id, valueNumeric: 1 }
+              - column: { name: client_id, value: "1061715643" }
+              - column: { name: password, value: "$2a$12$CS0BToyaCKPKQRVsF3shVeWxBF.b60urHYDjWXfb0RtC/dZpSBVc2" }
+              - column: { name: status, value: ACTIVE }
+        - insert:
+            tableName: person
+            columns:
+              - column: { name: id, valueNumeric: 2 }
+              - column: { name: name, value: Marianela Montalvo }
+              - column: { name: gender, value: F }
+              - column: { name: birth_date, valueDate: "1990-07-25" }
+              - column: { name: identification, value: "1045789632" }
+              - column: { name: address, value: Amazonas y NNUU }
+              - column: { name: phone, value: "097548965" }
+        - insert:
+            tableName: client
+            columns:
+              - column: { name: id, valueNumeric: 2 }
+              - column: { name: client_id, value: "1045789632" }
+              - column: { name: password, value: "$2a$12$IIMY9r04WNukg7fGfWWtUOgnYnp4WbTRbW3CsKyLRLPPrZdNA7Vo2" }
+              - column: { name: status, value: ACTIVE }
+        - insert:
+            tableName: person
+            columns:
+              - column: { name: id, valueNumeric: 3 }
+              - column: { name: name, value: Juan Osorio }
+              - column: { name: gender, value: M }
+              - column: { name: birth_date, valueDate: "1988-11-03" }
+              - column: { name: identification, value: "1098765432" }
+              - column: { name: address, value: 13 junio y Equinoccial }
+              - column: { name: phone, value: "098874587" }
+        - insert:
+            tableName: client
+            columns:
+              - column: { name: id, valueNumeric: 3 }
+              - column: { name: client_id, value: "1098765432" }
+              - column: { name: password, value: "$2a$12$F7sXMukLCQzQj8SciIRLC.oh5lJN1gp7fUWpPEe9Mo5KoeJRFRl5u" }
+              - column: { name: status, value: ACTIVE }

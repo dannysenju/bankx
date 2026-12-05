@@ -1,1 +1,13 @@
-databaseChangeLog: []
+databaseChangeLog:
+  - include:
+      file: changes/001-create-client-table.yaml
+      relativeToChangelogFile: true
+  - include:
+      file: changes/002-create-account-table.yaml
+      relativeToChangelogFile: true
+  - include:
+      file: changes/003-create-movement-table.yaml
+      relativeToChangelogFile: true
+  - include:
+      file: changes/004-seed-clients.yaml
+      relativeToChangelogFile: true
