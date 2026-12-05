@@ -58,4 +58,7 @@ public class Movement extends AuditableEntity {
 
     @Column(name = "external_account_number", length = 34, updatable = false)
     private String externalAccountNumber;
+
+    @Column(name = "description")
+    private String description;
 }

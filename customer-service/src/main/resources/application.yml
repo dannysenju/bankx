@@ -16,6 +16,11 @@ spring:
       hibernate:
         jdbc:
           time_zone: UTC
+  data:
+    web:
+      pageable:
+        default-page-size: 20
+        max-page-size: 100
   liquibase:
     change-log: classpath:db/changelog/db.changelog-master.yaml
   rabbitmq:
@@ -23,10 +28,18 @@ spring:
     port: ${RABBITMQ_PORT:5672}
     username: ${RABBITMQ_USERNAME:transfer}
     password: ${RABBITMQ_PASSWORD}
+    publisher-confirm-type: correlated
+    publisher-returns: true
+    template:
+      mandatory: true
 
 app:
   messaging:
     customer-exchange: transfer.customer.events
+    confirm-timeout: 5s
+  outbox:
+    batch-size: 100
+    publish-interval: 2000
 
 management:
   endpoints:

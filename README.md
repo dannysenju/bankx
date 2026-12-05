@@ -108,7 +108,62 @@ Copy-Item .env.example .env
 
 ---
 
-## 6. Ver logs
+## 6. Códigos de error
+
+Todos los errores de las APIs tienen el mismo formato JSON:
+
+```json
+{
+  "code": "ACC-1003",
+  "message": "Client is inactive",
+  "status": 422,
+  "path": "/cuentas/8900000001",
+  "timestamp": "2026-12-05T22:38:16.235Z"
+}
+```
+
+Cuando el error viene de una validación, la respuesta incluye además `violations`, con el campo y el motivo:
+
+```json
+"violations": [
+  { "field": "identification", "message": "must contain between 6 and 20 digits" }
+]
+```
+
+Los códigos de customer-service empiezan con `CUS` y los de account-service con `ACC`. Los que terminan en `0xxx` son generales y los que terminan en `1xxx` son de negocio.
+
+### Generales (los dos servicios)
+
+| Código | HTTP | Mensaje | Cuándo ocurre |
+|---|---|---|---|
+| `CUS-0001` / `ACC-0001` | 400 | The request contains invalid fields | Un campo no cumple su validación, un enum tiene un valor que no existe o el `sort` usa un campo desconocido |
+| `CUS-0002` / `ACC-0002` | 400 | The request body is malformed or unreadable | El JSON está mal formado |
+| `CUS-0003` / `ACC-0003` | 404 | The requested resource was not found | La URL no existe |
+| `CUS-0004` / `ACC-0004` | 405 | The HTTP method is not supported for this resource | Por ejemplo, `DELETE /cuentas/{accountNumber}` |
+| `CUS-0005` / `ACC-0005` | 409 | The request conflicts with existing data | La base rechazó el cambio por un dato duplicado o una restricción |
+| `ACC-0006` | 409 | The resource was modified by another request, please retry | Otra petición modificó la misma cuenta al mismo tiempo |
+| `CUS-9999` / `ACC-9999` | 500 | An unexpected error occurred | Error no controlado. El detalle queda en los logs del servicio |
+
+### customer-service
+
+| Código | HTTP | Mensaje | Cuándo ocurre |
+|---|---|---|---|
+| `CUS-1001` | 404 | Client not found | El `clientId` no existe |
+| `CUS-1002` | 409 | Client already exists | Ya existe un cliente con esa identificación |
+
+### account-service
+
+| Código | HTTP | Mensaje | Cuándo ocurre |
+|---|---|---|---|
+| `ACC-1001` | 404 | Account not found | El número de cuenta no existe |
+| `ACC-1002` | 404 | Client not found | El cliente no existe en account-service. Si se acaba de crear, el evento puede tardar unos segundos en llegar |
+| `ACC-1003` | 422 | Client is inactive | Se intenta crear o activar una cuenta de un cliente inactivo |
+| `ACC-1004` | 404 | Movement not found | El id del movimiento no existe |
+| `ACC-1005` | 409 | No account numbers available for this account type | Se agotaron los números de cuenta de ese tipo (99.999.999 por tipo) |
+
+---
+
+## 7. Ver logs
 
 ```bash
 docker compose logs -f customer-service
@@ -117,7 +172,7 @@ docker compose logs -f account-service
 
 ---
 
-## 7. Ejecutar las pruebas unitarias
+## 8. Ejecutar las pruebas unitarias
 
 Las pruebas corren dentro de un contenedor con Java 25 y Maven. 
 
@@ -137,7 +192,7 @@ Si se tiene Java 25 y Maven instalados, también se puede ejecutar `mvn verify` 
 
 ---
 
-## 8. Detener el entorno
+## 9. Detener el entorno
 
 ```bash
 # Detener y eliminar los contenedores. Los datos de MySQL se conservan.
@@ -147,12 +202,14 @@ docker compose down
 docker compose down -v
 
 # detener solo los microservicios
-docker compose up -d --build customer-service customer-service account-service
+docker compose stop customer-service account-service
+# reiniciar
+docker compose up -d --build customer-service account-service
 ```
 
 ---
 
-## 9. Problemas comunes
+## 10. Problemas comunes
 
 | Síntoma | Causa | Solución |
 |---|---|---|

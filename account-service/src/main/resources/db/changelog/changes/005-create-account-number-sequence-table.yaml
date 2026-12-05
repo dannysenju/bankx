@@ -1,0 +1,35 @@
+databaseChangeLog:
+  - changeSet:
+      id: 005-create-account-number-sequence-table
+      author: admin
+      changes:
+        - createTable:
+            tableName: account_number_sequence
+            columns:
+              - column:
+                  name: account_type
+                  type: VARCHAR(10)
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_account_number_sequence
+              - column:
+                  name: last_number
+                  type: BIGINT
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+        - insert:
+            tableName: account_number_sequence
+            columns:
+              - column: { name: account_type, value: SAVINGS }
+              - column: { name: last_number, valueNumeric: 0 }
+        - insert:
+            tableName: account_number_sequence
+            columns:
+              - column: { name: account_type, value: CHECKING }
+              - column: { name: last_number, valueNumeric: 0 }
+        - insert:
+            tableName: account_number_sequence
+            columns:
+              - column: { name: account_type, value: WALLET }
+              - column: { name: last_number, valueNumeric: 0 }

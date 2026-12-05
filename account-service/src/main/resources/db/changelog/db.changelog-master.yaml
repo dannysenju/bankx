@@ -11,3 +11,9 @@ databaseChangeLog:
   - include:
       file: changes/004-seed-clients.yaml
       relativeToChangelogFile: true
+  - include:
+      file: changes/005-create-account-number-sequence-table.yaml
+      relativeToChangelogFile: true
+  - include:
+      file: changes/006-add-movement-description.yaml
+      relativeToChangelogFile: true

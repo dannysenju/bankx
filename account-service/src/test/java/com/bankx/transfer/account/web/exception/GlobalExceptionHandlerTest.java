@@ -7,7 +7,9 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.MediaType;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -17,6 +19,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.concurrent.TimeUnit;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -95,6 +99,33 @@ class GlobalExceptionHandlerTest {
                 .andExpect(jsonPath("$.message").value(ErrorCode.INTERNAL_ERROR.getMessage()));
     }
 
+    @Test
+    void shouldReturnConflictWhenDataIntegrityIsViolated() throws Exception {
+        mockMvc.perform(get("/sample/conflict"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value(ErrorCode.DATA_CONFLICT.getCode()));
+    }
+
+    @Test
+    void shouldReturnConflictWhenOptimisticLockFails() throws Exception {
+        mockMvc.perform(get("/sample/optimistic"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value(ErrorCode.CONCURRENT_MODIFICATION.getCode()));
+    }
+
+    @Test
+    void shouldReturnFieldNameWhenEnumValueIsInvalid() throws Exception {
+        mockMvc.perform(post("/sample/enum")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"unit\":\"YEARS\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(ErrorCode.INVALID_REQUEST.getCode()))
+                .andExpect(jsonPath("$.violations[0].field").value("unit"));
+    }
+
+    record EnumRequest(TimeUnit unit) {
+    }
+
     record SampleRequest(@NotBlank String name) {
     }
 
@@ -117,6 +148,20 @@ class GlobalExceptionHandlerTest {
 
         @GetMapping("/typed/{id}")
         void typed(@PathVariable Long id) {
+        }
+
+        @GetMapping("/conflict")
+        void conflict() {
+            throw new DataIntegrityViolationException("duplicate");
+        }
+
+        @GetMapping("/optimistic")
+        void optimistic() {
+            throw new ObjectOptimisticLockingFailureException(Object.class, 1L);
+        }
+
+        @PostMapping("/enum")
+        void enumBody(@RequestBody EnumRequest request) {
         }
 
         @GetMapping("/unexpected")
