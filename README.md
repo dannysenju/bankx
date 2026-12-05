@@ -145,6 +145,9 @@ docker compose down
 
 # Detener TODOS LOS CONTENEDORES y BORRA los datos de MySQL. La próxima vez se vuelven a crear los esquemas y Liquibase vuelve a crear las tablas y los datos iniciales.
 docker compose down -v
+
+# detener solo los microservicios
+docker compose up -d --build customer-service customer-service account-service
 ```
 
 ---
