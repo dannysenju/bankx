@@ -1,0 +1,10 @@
+#!/bin/bash
+set -euo pipefail
+
+mysql -uroot -p"${MYSQL_ROOT_PASSWORD}" <<SQL
+CREATE DATABASE IF NOT EXISTS customer_db CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+CREATE DATABASE IF NOT EXISTS account_db CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+GRANT ALL PRIVILEGES ON customer_db.* TO '${MYSQL_USER}'@'%';
+GRANT ALL PRIVILEGES ON account_db.* TO '${MYSQL_USER}'@'%';
+FLUSH PRIVILEGES;
+SQL

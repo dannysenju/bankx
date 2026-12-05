@@ -1,0 +1,161 @@
+# transfer
+
+Plataforma bancaria de Bankx posee dos microservicios Spring Boot. 
+Cada microservicio tiene su propio esquema MySQL y se comunican de forma asíncrona con RabbitMQ.
+
+| Componente | Puerto | Responsabilidad |
+|---|---|---|
+| customer-service | 8081 | Personas y clientes (esquema `customer_db`) |
+| account-service | 8082 | Cuentas y movimientos (esquema `account_db`) |
+| MySQL 8.4 | 3307 | Esquemas `customer_db` y `account_db` |
+| RabbitMQ 4 | 5672 (AMQP) / 15672 (consola web) | Eventos de clientes (`transfer.customer.events`) |
+
+**Stack de Tecnologías**: 
+- Java 25 
+- Spring Boot 4.1.3 
+- Maven 
+- Spring Data JPA 
+- Liquibase 
+- Spring AMQP
+- springdoc-openapi (Swagger)
+- BCrypt
+---
+
+## 1. Requisitos previos
+
+Tener instalado:
+
+- **Docker Desktop** (Windows/Mac) o **Docker Engine + Docker Compose v2** (Linux).
+  - Verifica con `docker --version` y `docker compose version`.
+- **Git**.
+
+Tener estos puertos deben estar libres: 
+- **3307, 5672, 15672, 8081 y 8082**.
+
+---
+
+## 2. Obtener el código
+
+```bash
+git clone <url-del-repositorio> transfer
+cd transfer
+```
+
+---
+
+## 3. Configurar variables (opcional)
+
+Valores por defecto:
+
+| Variable | Valor por defecto | Uso |
+|---|---|---|
+| `DB_USERNAME` | `transfer` | Usuario de MySQL |
+| `DB_PASSWORD` | `transfer` | Contraseña de MySQL |
+| `DB_ROOT_PASSWORD` | `root` | Contraseña root de MySQL |
+| `MYSQL_HOST_PORT` | `3307` | Puerto de MySQL en tu máquina |
+| `RABBITMQ_USERNAME` | `transfer` | Usuario de RabbitMQ |
+| `RABBITMQ_PASSWORD` | `transfer` | Contraseña de RabbitMQ |
+
+Para cambiarlos, copiar el archivo de ejemplo y edítarlo:
+
+```bash
+# Linux / Mac
+cp .env.example .env
+
+# Windows PowerShell
+Copy-Item .env.example .env
+```
+
+---
+
+## 4. Levantar todo
+
+1. Abrir Docker Desktop.
+2. Desde la raíz del proyecto, Ejecutar:
+
+   ```bash
+   docker compose up -d --build
+   ```
+3. Revisar el estado de los contenedores:
+
+   ```bash
+   docker compose ps
+   ```
+    ver los cuatro contenedores: `transfer-mysql` y `transfer-rabbitmq` en estado `healthy`, y `transfer-customer-service` y `transfer-account-service` en estado `running`.
+
+---
+
+## 5. Verificar que funciona los servicios
+
+1. Revisar la salud de cada servicio. Los dos deben responder `{"status":"UP"}`:
+
+   ```bash
+   curl http://localhost:8081/actuator/health
+   curl http://localhost:8082/actuator/health
+   ```
+2. Abrir Swagger en el navegador:
+   - customer-service: http://localhost:8081/swagger-ui.html
+   - account-service: http://localhost:8082/swagger-ui.html
+
+3. Abrir la consola de RabbitMQ en http://localhost:15672 (usuario `transfer`, contraseña `transfer`).
+   - En la pestaña **Queues** deben aparecer `account.customer-events` y `account.customer-events.dlq`.
+
+4. Conéctarse a MySQL (opcional) con DBeaver, MySQL Workbench u otro cliente:
+   - Host: `localhost`
+   - Puerto: `3307`
+   - Base de datos: `customer_db` (customer-service) o `account_db` (account-service)
+   - Usuario y contraseña: `transfer` / `transfer`
+
+---
+
+## 6. Ver logs
+
+```bash
+docker compose logs -f customer-service
+docker compose logs -f account-service
+```
+
+---
+
+## 7. Ejecutar las pruebas unitarias
+
+Las pruebas corren dentro de un contenedor con Java 25 y Maven. 
+
+Ejecutar el comando desde la raíz del proyecto:
+
+```bash
+# Linux / Mac
+docker run --rm -v "$PWD:/workspace" -v transfer-m2:/root/.m2 -w /workspace maven:3.9-eclipse-temurin-25 mvn -B verify
+
+# Windows PowerShell
+docker run --rm -v "${PWD}:/workspace" -v transfer-m2:/root/.m2 -w /workspace maven:3.9-eclipse-temurin-25 mvn -B verify
+```
+
+Si todo está bien, al final aparece `BUILD SUCCESS`. 
+El volumen `transfer-m2` guarda las dependencias para que las siguientes ejecuciones sean más rápidas.
+Si se tiene Java 25 y Maven instalados, también se puede ejecutar `mvn verify` directamente.
+
+---
+
+## 8. Detener el entorno
+
+```bash
+# Detener y eliminar los contenedores. Los datos de MySQL se conservan.
+docker compose down
+
+# Detener TODOS LOS CONTENEDORES y BORRA los datos de MySQL. La próxima vez se vuelven a crear los esquemas y Liquibase vuelve a crear las tablas y los datos iniciales.
+docker compose down -v
+```
+
+---
+
+## 9. Problemas comunes
+
+| Síntoma | Causa | Solución |
+|---|---|---|
+| `failed to connect to the docker API` | Docker Desktop no está abierto | Ábrelo y espera a que termine de iniciar |
+| `ports are not available ... 3307` | Otro programa usa el puerto 3307 | Crea `.env` con otro `MYSQL_HOST_PORT`, por ejemplo `3308` |
+| `ports are not available` en 8081, 8082, 5672 o 15672 | Otro programa usa ese puerto | Detén ese programa o el contenedor que lo usa (`docker ps`) |
+| Un servicio no responde en `/actuator/health` | Todavía está arrancando o falló | Espera unos segundos y revisa `docker compose logs <servicio>` |
+| Cambiaste credenciales en `.env` y MySQL no acepta la conexión | MySQL guardó las credenciales en su volumen la primera vez | Ejecuta `docker compose down -v` y vuelve a levantar todo (esto borra los datos) |
+| Un servicio falla con `Unknown database 'customer_db'` o `'account_db'` | El volumen de MySQL se creó antes de existir el script de esquemas | Ejecuta `docker compose down -v` y vuelve a levantar todo (esto borra los datos) |
