@@ -37,7 +37,7 @@ Tener estos puertos deben estar libres:
 ## 2. Obtener el código
 
 ```bash
-git clone <url-del-repositorio> transfer
+git clone https://github.com/dannysenju/bankx.git transfer
 cd transfer
 ```
 
@@ -219,7 +219,17 @@ docker compose up -d --build customer-service account-service
 
 ---
 
-## 10. Problemas comunes
+## 10. Repositorio
+
+Código fuente: [https://github.com/dannysenju/bankx](https://github.com/dannysenju/bankx)
+
+```bash
+git clone https://github.com/dannysenju/bankx.git transfer
+```
+
+---
+
+## 11. Problemas comunes
 
 | Síntoma | Causa | Solución |
 |---|---|---|
