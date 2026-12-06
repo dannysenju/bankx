@@ -182,7 +182,7 @@ docker compose logs -f account-service
 
 ---
 
-## 8. Ejecutar las pruebas unitarias
+## 8. Ejecutar las pruebas
 
 Las pruebas corren dentro de un contenedor con Java 25 y Maven. 
 
@@ -199,6 +199,28 @@ docker run --rm -v "${PWD}:/workspace" -v transfer-m2:/root/.m2 -w /workspace ma
 Si todo está bien, al final aparece `BUILD SUCCESS`. 
 El volumen `transfer-m2` guarda las dependencias para que las siguientes ejecuciones sean más rápidas.
 Si se tiene Java 25 y Maven instalados, también se puede ejecutar `mvn verify` directamente.
+
+### Prueba de integración
+
+`account-service` tiene una prueba de integración, `MovementFlowIT`. Usa Testcontainers para levantar un MySQL 8.4 y un RabbitMQ reales en contenedores temporales, y recorre el flujo completo:
+
+1. Publica en RabbitMQ un evento `CLIENT_CREATED` y espera a que el cliente llegue a `account_db`.
+2. Crea una cuenta de ahorros por `POST /api/cuentas`.
+3. Registra un depósito y un retiro por `POST /api/movimientos` y valida el saldo.
+4. Intenta un retiro sin saldo suficiente y valida el error `ACC-2001 Saldo no disponible`.
+5. Envía 10 retiros simultáneos y valida que el saldo nunca queda negativo (bloqueo pesimista).
+
+Para que la prueba pueda crear sus contenedores, hay que darle acceso a Docker. Ejecutar desde la raíz del proyecto:
+
+```bash
+# Linux / Mac
+docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -e TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal -v "$PWD:/workspace" -v transfer-m2:/root/.m2 -w /workspace maven:3.9-eclipse-temurin-25 mvn -B verify
+
+# Windows PowerShell
+docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -e TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal -v "${PWD}:/workspace" -v transfer-m2:/root/.m2 -w /workspace maven:3.9-eclipse-temurin-25 mvn -B verify
+```
+
+La prueba tarda alrededor de un minuto. Con el comando de pruebas unitarias, que no tiene acceso a Docker, la prueba de integración aparece como `Skipped` y el build termina bien.
 
 ---
 
