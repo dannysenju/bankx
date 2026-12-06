@@ -6,6 +6,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.data.core.PropertyReferenceException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -92,14 +93,14 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(NoResourceFoundException.class)
     public ResponseEntity<ErrorResponse> handleNoResource(NoResourceFoundException exception,
                                                           HttpServletRequest request) {
-        log.error("ObjectOptimisticLockingFailure error processing {} {}", request.getMethod(), request.getRequestURI(), exception);
+        log.debug("No resource found error processing {} {}", request.getMethod(), request.getRequestURI(), exception);
         return build(ErrorCode.RESOURCE_NOT_FOUND, request, List.of());
     }
 
     @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
     public ResponseEntity<ErrorResponse> handleMethodNotSupported(HttpRequestMethodNotSupportedException exception,
                                                                   HttpServletRequest request) {
-        log.error("Request method not supported error processing {} {}", request.getMethod(), request.getRequestURI(), exception);
+        log.debug("Request method not supported error processing {} {}", request.getMethod(), request.getRequestURI(), exception);
         return build(ErrorCode.METHOD_NOT_ALLOWED, request, List.of());
     }
 
@@ -121,7 +122,14 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(ObjectOptimisticLockingFailureException.class)
     public ResponseEntity<ErrorResponse> handleOptimisticLock(ObjectOptimisticLockingFailureException exception,
                                                               HttpServletRequest request) {
-        log.error("Object optimistic locking failure error processing {} {}", request.getMethod(), request.getRequestURI(), exception);
+        log.debug("Object optimistic locking failure error processing {} {}", request.getMethod(), request.getRequestURI(), exception);
+        return build(ErrorCode.CONCURRENT_MODIFICATION, request, List.of());
+    }
+
+    @ExceptionHandler(PessimisticLockingFailureException.class)
+    public ResponseEntity<ErrorResponse> handlePessimisticLock(PessimisticLockingFailureException exception,
+                                                               HttpServletRequest request) {
+        log.warn("Lock could not be acquired processing {} {}", request.getMethod(), request.getRequestURI(), exception);
         return build(ErrorCode.CONCURRENT_MODIFICATION, request, List.of());
     }
 

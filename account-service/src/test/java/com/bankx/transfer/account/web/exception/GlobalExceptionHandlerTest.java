@@ -7,6 +7,7 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.dao.CannotAcquireLockException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.MediaType;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
@@ -114,6 +115,13 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
+    void shouldReturnConflictWhenLockCannotBeAcquired() throws Exception {
+        mockMvc.perform(get("/sample/pessimistic"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value(ErrorCode.CONCURRENT_MODIFICATION.getCode()));
+    }
+
+    @Test
     void shouldReturnFieldNameWhenEnumValueIsInvalid() throws Exception {
         mockMvc.perform(post("/sample/enum")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -158,6 +166,11 @@ class GlobalExceptionHandlerTest {
         @GetMapping("/optimistic")
         void optimistic() {
             throw new ObjectOptimisticLockingFailureException(Object.class, 1L);
+        }
+
+        @GetMapping("/pessimistic")
+        void pessimistic() {
+            throw new CannotAcquireLockException("Deadlock found when trying to get lock");
         }
 
         @PostMapping("/enum")

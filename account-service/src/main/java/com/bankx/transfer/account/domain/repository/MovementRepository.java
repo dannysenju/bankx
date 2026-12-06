@@ -15,6 +15,9 @@ public interface MovementRepository extends JpaRepository<Movement, Long> {
     @EntityGraph(attributePaths = {"fromAccount", "toAccount"})
     Optional<Movement> findWithAccountsById(Long id);
 
+    @EntityGraph(attributePaths = {"fromAccount", "toAccount"})
+    Optional<Movement> findWithAccountsByIdempotencyKey(String idempotencyKey);
+
     @Override
     @EntityGraph(attributePaths = {"fromAccount", "toAccount"})
     Page<Movement> findAll(Pageable pageable);

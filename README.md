@@ -141,7 +141,7 @@ Los códigos de customer-service empiezan con `CUS` y los de account-service con
 | `CUS-0003` / `ACC-0003` | 404 | The requested resource was not found | La URL no existe |
 | `CUS-0004` / `ACC-0004` | 405 | The HTTP method is not supported for this resource | Por ejemplo, `DELETE /cuentas/{accountNumber}` |
 | `CUS-0005` / `ACC-0005` | 409 | The request conflicts with existing data | La base rechazó el cambio por un dato duplicado o una restricción |
-| `ACC-0006` | 409 | The resource was modified by another request, please retry | Otra petición modificó la misma cuenta al mismo tiempo |
+| `ACC-0006` | 409 | The resource was modified by another request, please retry | Otra petición modificó la misma cuenta al mismo tiempo, o no se pudo obtener el bloqueo de la cuenta |
 | `CUS-9999` / `ACC-9999` | 500 | An unexpected error occurred | Error no controlado. El detalle queda en los logs del servicio |
 
 ### customer-service
@@ -160,6 +160,14 @@ Los códigos de customer-service empiezan con `CUS` y los de account-service con
 | `ACC-1003` | 422 | Client is inactive | Se intenta crear o activar una cuenta de un cliente inactivo |
 | `ACC-1004` | 404 | Movement not found | El id del movimiento no existe |
 | `ACC-1005` | 409 | No account numbers available for this account type | Se agotaron los números de cuenta de ese tipo (99.999.999 por tipo) |
+| `ACC-2001` | 422 | Saldo no disponible | El saldo disponible no alcanza para el débito |
+| `ACC-2002` | 400 | Amount must not be zero and its sign must match the movement type | El monto es 0 o su signo no corresponde al tipo, por ejemplo un `DEPOSIT` negativo |
+| `ACC-2003` | 400 | Counterparty account number is required for P2P movements | Una `P2P` sin `counterpartyAccountNumber` |
+| `ACC-2004` | 400 | External bank code and account number are required for external transfers | Un `EXTERNAL_TRANSFER` sin `externalBankCode` o `externalAccountNumber` |
+| `ACC-2005` | 400 | Source and destination accounts must be different | Una `P2P` hacia la misma cuenta |
+| `ACC-2006` | 422 | Account is inactive | Un movimiento sobre una cuenta inactiva |
+| `ACC-2007` | 409 | Idempotency key was already used with a different request | Se repite un `Idempotency-Key` con datos distintos |
+| `ACC-2008` | 400 | The request contains fields that are not allowed for this movement type | Por ejemplo, datos de otro banco en un `DEPOSIT` |
 
 ---
 

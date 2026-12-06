@@ -61,4 +61,10 @@ public class Movement extends AuditableEntity {
 
     @Column(name = "description")
     private String description;
+
+    @Column(name = "idempotency_key", unique = true, length = 64, updatable = false)
+    private String idempotencyKey;
+
+    @Column(name = "request_hash", length = 64, updatable = false)
+    private String requestHash;
 }

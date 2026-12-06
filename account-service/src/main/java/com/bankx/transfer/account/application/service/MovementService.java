@@ -1,6 +1,8 @@
 package com.bankx.transfer.account.application.service;
 
+import com.bankx.transfer.account.application.dto.request.MovementCreateRequest;
 import com.bankx.transfer.account.application.dto.request.MovementPatchRequest;
+import com.bankx.transfer.account.application.dto.response.MovementCreationResult;
 import com.bankx.transfer.account.application.dto.response.MovementResponse;
 import com.bankx.transfer.account.application.dto.response.PageResponse;
 import org.springframework.data.domain.Pageable;
@@ -10,6 +12,21 @@ import org.springframework.data.domain.Pageable;
  * types and accounts cannot be changed once registered.
  */
 public interface MovementService {
+
+    /**
+     * Registers a movement and updates the available balance of the affected accounts in one transaction.
+     * The sign of the amount is relative to {@code accountNumber}: positive credits it, negative debits it.
+     * Accounts are locked with a pessimistic write lock in ascending id order to serialize concurrent
+     * movements and avoid deadlocks.
+     *
+     * @param request        movement data
+     * @param idempotencyKey optional key; repeating a request with the same key returns the original movement
+     * @return the movement and whether it is a replay of a previous request
+     * @throws com.bankx.transfer.account.domain.exception.BusinessException if the request breaks a business rule,
+     *                                                                       an account does not exist or is inactive,
+     *                                                                       or the balance is not enough
+     */
+    MovementCreationResult create(MovementCreateRequest request, String idempotencyKey);
 
     /**
      * Finds a movement by its identifier.

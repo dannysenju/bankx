@@ -17,3 +17,6 @@ databaseChangeLog:
   - include:
       file: changes/006-add-movement-description.yaml
       relativeToChangelogFile: true
+  - include:
+      file: changes/007-add-movement-idempotency.yaml
+      relativeToChangelogFile: true

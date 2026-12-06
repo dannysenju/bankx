@@ -93,14 +93,14 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(NoResourceFoundException.class)
     public ResponseEntity<ErrorResponse> handleNoResource(NoResourceFoundException exception,
                                                           HttpServletRequest request) {
-        log.error("No resource found error processing {} {}", request.getMethod(), request.getRequestURI(), exception);
+        log.debug("No resource found error processing {} {}", request.getMethod(), request.getRequestURI(), exception);
         return build(ErrorCode.RESOURCE_NOT_FOUND, request, List.of());
     }
 
     @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
     public ResponseEntity<ErrorResponse> handleMethodNotSupported(HttpRequestMethodNotSupportedException exception,
                                                                   HttpServletRequest request) {
-        log.error("Request method not supported error processing {} {}", request.getMethod(), request.getRequestURI(), exception);
+        log.debug("Request method not supported error processing {} {}", request.getMethod(), request.getRequestURI(), exception);
         return build(ErrorCode.METHOD_NOT_ALLOWED, request, List.of());
     }
 
