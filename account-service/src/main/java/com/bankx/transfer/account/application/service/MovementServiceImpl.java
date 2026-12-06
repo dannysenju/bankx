@@ -44,17 +44,17 @@ public class MovementServiceImpl implements MovementService {
     public MovementCreationResult create(MovementCreateRequest request, String idempotencyKey) {
         String fingerprint = RequestFingerprint.of(request);
         Optional<MovementCreationResult> replay = findReplay(idempotencyKey, fingerprint, request.accountNumber());
+
         if (replay.isPresent()) {
             return replay.get();
         }
-        MovementRequestValidator.validate(request);
 
+        MovementRequestValidator.validate(request);
         Long accountId = getAccountId(request.accountNumber());
-        Long counterpartyId = request.movementType() == MovementType.P2P
-                ? getAccountId(request.counterpartyAccountNumber())
-                : null;
+        Long counterpartyId = request.movementType() == MovementType.P2P ? getAccountId(request.counterpartyAccountNumber()) : null;
         Account account;
         Account counterparty = null;
+
         if (counterpartyId == null) {
             account = lockActive(accountId);
         } else if (accountId < counterpartyId) {
@@ -67,6 +67,7 @@ public class MovementServiceImpl implements MovementService {
 
         Movement movement = buildMovement(request, idempotencyKey, fingerprint);
         BigDecimal amount = movement.getAmount();
+
         if (request.amount().signum() > 0) {
             credit(account, amount);
             movement.setToAccount(account);
@@ -76,12 +77,15 @@ public class MovementServiceImpl implements MovementService {
             movement.setFromAccount(account);
             movement.setFromBalanceAfter(account.getAvailableBalance());
         }
+
         if (counterparty != null) {
             credit(counterparty, amount);
             movement.setToAccount(counterparty);
             movement.setToBalanceAfter(counterparty.getAvailableBalance());
         }
+
         Movement saved = movementRepository.saveAndFlush(movement);
+
         return new MovementCreationResult(MovementMapper.toResponse(saved, request.accountNumber()), false);
     }
 
@@ -99,10 +103,9 @@ public class MovementServiceImpl implements MovementService {
     @Override
     public PageResponse<MovementResponse> findAll(String accountNumber, Pageable pageable) {
         boolean filtered = accountNumber != null && !accountNumber.isBlank();
-        Page<Movement> page = filtered
-                ? movementRepository.findByAccountNumber(accountNumber, pageable)
-                : movementRepository.findAll(pageable);
+        Page<Movement> page = filtered ? movementRepository.findByAccountNumber(accountNumber, pageable) : movementRepository.findAll(pageable);
         String perspective = filtered ? accountNumber : null;
+
         return PageResponse.from(page.map(movement -> MovementMapper.toResponse(movement, perspective)));
     }
 
@@ -113,6 +116,7 @@ public class MovementServiceImpl implements MovementService {
     @Transactional
     public MovementResponse patch(Long id, MovementPatchRequest request) {
         Movement movement = getMovement(id);
+
         movement.setDescription(request.description());
         return MovementMapper.toResponse(movementRepository.saveAndFlush(movement));
     }
@@ -122,16 +126,19 @@ public class MovementServiceImpl implements MovementService {
         if (idempotencyKey == null) {
             return Optional.empty();
         }
+
         return movementRepository.findWithAccountsByIdempotencyKey(idempotencyKey).map(existing -> {
             if (!fingerprint.equals(existing.getRequestHash())) {
                 throw new BusinessException(ErrorCode.IDEMPOTENCY_KEY_REUSED);
             }
+
             return new MovementCreationResult(MovementMapper.toResponse(existing, accountNumber), true);
         });
     }
 
     private Movement buildMovement(MovementCreateRequest request, String idempotencyKey, String fingerprint) {
         Movement movement = new Movement();
+
         movement.setMovementType(request.movementType());
         movement.setAmount(request.amount().abs().setScale(AccountMapper.MONEY_SCALE, RoundingMode.UNNECESSARY));
         movement.setExternalBankCode(request.externalBankCode());
@@ -150,6 +157,7 @@ public class MovementServiceImpl implements MovementService {
         if (account.getAvailableBalance().compareTo(amount) < 0) {
             throw new BusinessException(ErrorCode.INSUFFICIENT_BALANCE);
         }
+
         account.setAvailableBalance(account.getAvailableBalance().subtract(amount));
     }
 
@@ -161,9 +169,11 @@ public class MovementServiceImpl implements MovementService {
     private Account lockActive(Long accountId) {
         Account account = accountRepository.findByIdForUpdate(accountId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.ACCOUNT_NOT_FOUND));
+
         if (account.getStatus() != AccountStatus.ACTIVE) {
             throw new BusinessException(ErrorCode.ACCOUNT_INACTIVE);
         }
+
         return account;
     }
 

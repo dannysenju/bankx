@@ -26,6 +26,8 @@ public enum ErrorCode {
     ACCOUNT_INACTIVE("ACC-2006", "Account is inactive", HttpStatus.UNPROCESSABLE_CONTENT),
     IDEMPOTENCY_KEY_REUSED("ACC-2007", "Idempotency key was already used with a different request", HttpStatus.CONFLICT),
     FIELD_NOT_ALLOWED("ACC-2008", "The request contains fields that are not allowed for this movement type", HttpStatus.BAD_REQUEST),
+    DATE_RANGE_INVERTED("ACC-3001", "Start date must not be after end date", HttpStatus.BAD_REQUEST),
+    DATE_RANGE_TOO_LONG("ACC-3002", "Date range exceeds the maximum allowed days", HttpStatus.BAD_REQUEST),
     INTERNAL_ERROR("ACC-9999", "An unexpected error occurred", HttpStatus.INTERNAL_SERVER_ERROR);
 
     private final String code;

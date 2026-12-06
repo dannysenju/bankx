@@ -58,13 +58,16 @@ public class MovementController {
             String idempotencyKey,
             @Valid @RequestBody MovementCreateRequest request) {
         MovementCreationResult result = movementService.create(request, idempotencyKey);
+
         if (result.replayed()) {
             return ResponseEntity.ok(result.movement());
         }
+
         URI location = ServletUriComponentsBuilder.fromCurrentRequest()
                 .path("/{id}")
                 .buildAndExpand(result.movement().id())
                 .toUri();
+
         return ResponseEntity.created(location).body(result.movement());
     }
 

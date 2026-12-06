@@ -13,6 +13,7 @@ public final class MovementRequestValidator {
         int sign = request.amount().signum();
         boolean hasCounterparty = request.counterpartyAccountNumber() != null;
         boolean hasExternalData = request.externalBankCode() != null || request.externalAccountNumber() != null;
+
         switch (request.movementType()) {
             case DEPOSIT -> {
                 requireSign(sign > 0);

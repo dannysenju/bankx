@@ -90,12 +90,12 @@ Copy-Item .env.example .env
 1. Revisar la salud de cada servicio. Los dos deben responder `{"status":"UP"}`:
 
    ```bash
-   curl http://localhost:8081/actuator/health
-   curl http://localhost:8082/actuator/health
+   curl http://localhost:8081/api/actuator/health
+   curl http://localhost:8082/api/actuator/health
    ```
 2. Abrir Swagger en el navegador:
-   - customer-service: http://localhost:8081/swagger-ui.html
-   - account-service: http://localhost:8082/swagger-ui.html
+   - customer-service: http://localhost:8081/api/swagger-ui.html
+   - account-service: http://localhost:8082/api/swagger-ui.html
 
 3. Abrir la consola de RabbitMQ en http://localhost:15672 (usuario `transfer`, contraseña `transfer`).
    - En la pestaña **Queues** deben aparecer `account.customer-events` y `account.customer-events.dlq`.
@@ -168,6 +168,8 @@ Los códigos de customer-service empiezan con `CUS` y los de account-service con
 | `ACC-2006` | 422 | Account is inactive | Un movimiento sobre una cuenta inactiva |
 | `ACC-2007` | 409 | Idempotency key was already used with a different request | Se repite un `Idempotency-Key` con datos distintos |
 | `ACC-2008` | 400 | The request contains fields that are not allowed for this movement type | Por ejemplo, datos de otro banco en un `DEPOSIT` |
+| `ACC-3001` | 400 | Start date must not be after end date | En `POST /api/reportes`, `startDate` es posterior a `endDate` |
+| `ACC-3002` | 400 | Date range exceeds the maximum allowed days | El rango del reporte supera 366 días |
 
 ---
 

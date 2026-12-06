@@ -1,0 +1,996 @@
+{
+  "info": {
+    "name": "Transfer - Bankx",
+    "description": "Endpoints validation for customer-service and account-service. URL pattern: http://{{servidor}}:{{puerto}}/api/{metodo}. Run the whole collection with the Collection Runner; requests chain values through collection variables.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "servidor", "value": "localhost" },
+    { "key": "puerto_clientes", "value": "8081" },
+    { "key": "puerto_cuentas", "value": "8082" },
+    { "key": "nuevoClientId", "value": "" },
+    { "key": "cuentaJoseAhorros", "value": "" },
+    { "key": "cuentaMarianelaCorriente", "value": "" },
+    { "key": "cuentaJuanAhorros", "value": "" },
+    { "key": "cuentaMarianelaAhorros", "value": "" },
+    { "key": "cuentaJoseCorriente", "value": "" },
+    { "key": "cuentaNuevoCliente", "value": "" },
+    { "key": "movimientoId", "value": "" },
+    { "key": "idempotencyKey", "value": "" },
+    { "key": "fechaInicio", "value": "" },
+    { "key": "fechaFin", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1. Clientes",
+      "item": [
+        {
+          "name": "Crear cliente",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('nuevoClientId', '17' + Date.now().toString().slice(-8));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "pm.test('Location header points to the client', () => pm.expect(pm.response.headers.get('Location')).to.include('/api/clientes/' + pm.collectionVariables.get('nuevoClientId')));",
+                  "const body = pm.response.json();",
+                  "pm.test('clientId equals identification', () => pm.expect(body.clientId).to.eql(body.identification));",
+                  "pm.test('Password is never returned', () => pm.expect(body).to.not.have.property('password'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Ana Torres\",\n  \"gender\": \"F\",\n  \"birthDate\": \"1992-04-10\",\n  \"identification\": \"{{nuevoClientId}}\",\n  \"address\": \"Av. 10 de Agosto\",\n  \"phone\": \"0991234567\",\n  \"password\": \"secret1\",\n  \"status\": \"ACTIVE\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "http://{{servidor}}:{{puerto_clientes}}/api/clientes"
+          }
+        },
+        {
+          "name": "Crear cliente duplicado (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('409 Conflict', () => pm.response.to.have.status(409));",
+                  "pm.test('Business code CUS-1002', () => pm.expect(pm.response.json().code).to.eql('CUS-1002'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Ana Torres\",\n  \"gender\": \"F\",\n  \"birthDate\": \"1992-04-10\",\n  \"identification\": \"{{nuevoClientId}}\",\n  \"phone\": \"0991234567\",\n  \"password\": \"secret1\",\n  \"status\": \"ACTIVE\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "http://{{servidor}}:{{puerto_clientes}}/api/clientes"
+          }
+        },
+        {
+          "name": "Crear cliente con datos invalidos (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test('Business code CUS-0001', () => pm.expect(body.code).to.eql('CUS-0001'));",
+                  "pm.test('Lists the invalid fields', () => pm.expect(body.violations.map(v => v.field)).to.include.members(['name', 'identification', 'phone', 'birthDate']));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"\",\n  \"gender\": \"F\",\n  \"birthDate\": \"2999-01-01\",\n  \"identification\": \"12\",\n  \"phone\": \"1\",\n  \"password\": \"secret1\",\n  \"status\": \"ACTIVE\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "http://{{servidor}}:{{puerto_clientes}}/api/clientes"
+          }
+        },
+        {
+          "name": "Listar clientes (paginado)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('Returns a page of up to 10 clients', () => { pm.expect(body.size).to.eql(10); pm.expect(body.content.length).to.be.at.most(10); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "http://{{servidor}}:{{puerto_clientes}}/api/clientes?page=0&size=10"
+          }
+        },
+        {
+          "name": "Obtener cliente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Returns the client', () => pm.expect(pm.response.json().name).to.eql('Ana Torres'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "http://{{servidor}}:{{puerto_clientes}}/api/clientes/{{nuevoClientId}}"
+          }
+        },
+        {
+          "name": "Obtener cliente inexistente (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('404 Not Found', () => pm.response.to.have.status(404));",
+                  "pm.test('Business code CUS-1001', () => pm.expect(pm.response.json().code).to.eql('CUS-1001'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "http://{{servidor}}:{{puerto_clientes}}/api/clientes/9999999999"
+          }
+        },
+        {
+          "name": "Actualizar cliente (PUT)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('Fields were replaced', () => { pm.expect(body.name).to.eql('Ana Maria Torres'); pm.expect(body.address).to.eql(null); });",
+                  "pm.test('updatedAt is set', () => pm.expect(body.updatedAt).to.not.eql(null));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Ana Maria Torres\",\n  \"gender\": \"F\",\n  \"birthDate\": \"1992-04-10\",\n  \"phone\": \"0991234567\",\n  \"status\": \"ACTIVE\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "http://{{servidor}}:{{puerto_clientes}}/api/clientes/{{nuevoClientId}}"
+          }
+        },
+        {
+          "name": "Actualizar cliente parcialmente (PATCH)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('Only phone changed', () => { pm.expect(body.phone).to.eql('0987654321'); pm.expect(body.name).to.eql('Ana Maria Torres'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phone\": \"0987654321\",\n  \"password\": \"newSecret\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "http://{{servidor}}:{{puerto_clientes}}/api/clientes/{{nuevoClientId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Cuentas",
+      "item": [
+        {
+          "name": "Crear cuenta ahorros Jose Lema (2000)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test('Savings number starts with 89 and has 10 digits', () => pm.expect(body.accountNumber).to.match(/^89\\d{8}$/));",
+                  "pm.test('Available balance starts at initial balance', () => pm.expect(body.availableBalance).to.eql(2000));",
+                  "pm.collectionVariables.set('cuentaJoseAhorros', body.accountNumber);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clientId\": \"1061715643\",\n  \"accountType\": \"SAVINGS\",\n  \"initialBalance\": 2000,\n  \"status\": \"ACTIVE\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "http://{{servidor}}:{{puerto_cuentas}}/api/cuentas"
+          }
+        },
+        {
+          "name": "Crear cuenta corriente Marianela Montalvo (100)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test('Checking number starts with 57', () => pm.expect(body.accountNumber).to.match(/^57\\d{8}$/));",
+                  "pm.collectionVariables.set('cuentaMarianelaCorriente', body.accountNumber);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clientId\": \"1045789632\",\n  \"accountType\": \"CHECKING\",\n  \"initialBalance\": 100,\n  \"status\": \"ACTIVE\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "http://{{servidor}}:{{puerto_cuentas}}/api/cuentas"
+          }
+        },
+        {
+          "name": "Crear cuenta ahorros Juan Osorio (0)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('cuentaJuanAhorros', pm.response.json().accountNumber);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clientId\": \"1098765432\",\n  \"accountType\": \"SAVINGS\",\n  \"initialBalance\": 0,\n  \"status\": \"ACTIVE\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "http://{{servidor}}:{{puerto_cuentas}}/api/cuentas"
+          }
+        },
+        {
+          "name": "Crear cuenta ahorros Marianela Montalvo (540)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('cuentaMarianelaAhorros', pm.response.json().accountNumber);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clientId\": \"1045789632\",\n  \"accountType\": \"SAVINGS\",\n  \"initialBalance\": 540,\n  \"status\": \"ACTIVE\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "http://{{servidor}}:{{puerto_cuentas}}/api/cuentas"
+          }
+        },
+        {
+          "name": "Crear cuenta corriente nueva Jose Lema (1000)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('cuentaJoseCorriente', pm.response.json().accountNumber);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clientId\": \"1061715643\",\n  \"accountType\": \"CHECKING\",\n  \"initialBalance\": 1000,\n  \"status\": \"ACTIVE\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "http://{{servidor}}:{{puerto_cuentas}}/api/cuentas"
+          }
+        },
+        {
+          "name": "Crear cuenta wallet del cliente nuevo (sincronizado por RabbitMQ)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "setTimeout(() => {}, 4000);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created (client arrived through the outbox event)', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test('Wallet number starts with 31', () => pm.expect(body.accountNumber).to.match(/^31\\d{8}$/));",
+                  "pm.collectionVariables.set('cuentaNuevoCliente', body.accountNumber);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clientId\": \"{{nuevoClientId}}\",\n  \"accountType\": \"WALLET\",\n  \"initialBalance\": 15.50,\n  \"status\": \"ACTIVE\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "http://{{servidor}}:{{puerto_cuentas}}/api/cuentas"
+          }
+        },
+        {
+          "name": "Crear cuenta de cliente inexistente (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('404 Not Found', () => pm.response.to.have.status(404));",
+                  "pm.test('Business code ACC-1002', () => pm.expect(pm.response.json().code).to.eql('ACC-1002'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clientId\": \"0000000000\",\n  \"accountType\": \"SAVINGS\",\n  \"initialBalance\": 10,\n  \"status\": \"ACTIVE\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "http://{{servidor}}:{{puerto_cuentas}}/api/cuentas"
+          }
+        },
+        {
+          "name": "Listar cuentas de Marianela Montalvo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const numbers = pm.response.json().content.map(a => a.accountNumber);",
+                  "pm.test('Includes both accounts created in this run', () => pm.expect(numbers).to.include.members([pm.collectionVariables.get('cuentaMarianelaCorriente'), pm.collectionVariables.get('cuentaMarianelaAhorros')]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "http://{{servidor}}:{{puerto_cuentas}}/api/cuentas?clientId=1045789632&page=0&size=100"
+          }
+        },
+        {
+          "name": "Obtener cuenta",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Returns the account', () => pm.expect(pm.response.json().accountType).to.eql('SAVINGS'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "http://{{servidor}}:{{puerto_cuentas}}/api/cuentas/{{cuentaJoseAhorros}}"
+          }
+        },
+        {
+          "name": "Eliminar cuenta no permitido (405)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('405 Method Not Allowed', () => pm.response.to.have.status(405));",
+                  "pm.test('Business code ACC-0004', () => pm.expect(pm.response.json().code).to.eql('ACC-0004'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "url": "http://{{servidor}}:{{puerto_cuentas}}/api/cuentas/{{cuentaJoseAhorros}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Movimientos",
+      "item": [
+        {
+          "name": "Retiro de 575 (Jose Lema ahorros)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test('Signed amount is -575', () => pm.expect(body.signedAmount).to.eql(-575));",
+                  "pm.test('Balance after is 1425', () => pm.expect(body.fromBalanceAfter).to.eql(1425));",
+                  "pm.collectionVariables.set('movimientoId', body.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"accountNumber\": \"{{cuentaJoseAhorros}}\",\n  \"movementType\": \"WITHDRAWAL\",\n  \"amount\": -575,\n  \"description\": \"Retiro de 575\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "http://{{servidor}}:{{puerto_cuentas}}/api/movimientos"
+          }
+        },
+        {
+          "name": "Deposito de 600 (Marianela Montalvo corriente)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "pm.test('Balance after is 700', () => pm.expect(pm.response.json().toBalanceAfter).to.eql(700));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"accountNumber\": \"{{cuentaMarianelaCorriente}}\",\n  \"movementType\": \"DEPOSIT\",\n  \"amount\": 600,\n  \"description\": \"Deposito de 600\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "http://{{servidor}}:{{puerto_cuentas}}/api/movimientos"
+          }
+        },
+        {
+          "name": "Deposito de 150 (Juan Osorio ahorros)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "pm.test('Balance after is 150', () => pm.expect(pm.response.json().toBalanceAfter).to.eql(150));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"accountNumber\": \"{{cuentaJuanAhorros}}\",\n  \"movementType\": \"DEPOSIT\",\n  \"amount\": 150,\n  \"description\": \"Deposito de 150\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "http://{{servidor}}:{{puerto_cuentas}}/api/movimientos"
+          }
+        },
+        {
+          "name": "Retiro de 540 (Marianela Montalvo ahorros)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "pm.test('Balance after is 0', () => pm.expect(pm.response.json().fromBalanceAfter).to.eql(0));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"accountNumber\": \"{{cuentaMarianelaAhorros}}\",\n  \"movementType\": \"WITHDRAWAL\",\n  \"amount\": -540,\n  \"description\": \"Retiro de 540\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "http://{{servidor}}:{{puerto_cuentas}}/api/movimientos"
+          }
+        },
+        {
+          "name": "Retiro sin saldo - Saldo no disponible (422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('422 Unprocessable Content', () => pm.response.to.have.status(422));",
+                  "const body = pm.response.json();",
+                  "pm.test('Business code ACC-2001', () => pm.expect(body.code).to.eql('ACC-2001'));",
+                  "pm.test('Message is Saldo no disponible', () => pm.expect(body.message).to.eql('Saldo no disponible'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"accountNumber\": \"{{cuentaMarianelaAhorros}}\",\n  \"movementType\": \"WITHDRAWAL\",\n  \"amount\": -1\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "http://{{servidor}}:{{puerto_cuentas}}/api/movimientos"
+          }
+        },
+        {
+          "name": "Transferencia P2P de 100 (Jose corriente a Juan ahorros)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test('Debits source and credits target', () => { pm.expect(body.fromBalanceAfter).to.eql(900); pm.expect(body.toBalanceAfter).to.eql(250); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"accountNumber\": \"{{cuentaJoseCorriente}}\",\n  \"movementType\": \"P2P\",\n  \"amount\": -100,\n  \"counterpartyAccountNumber\": \"{{cuentaJuanAhorros}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "http://{{servidor}}:{{puerto_cuentas}}/api/movimientos"
+          }
+        },
+        {
+          "name": "Transferencia desde otro banco de 80 (Juan ahorros)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test('Credits the account and keeps external bank data', () => { pm.expect(body.toBalanceAfter).to.eql(330); pm.expect(body.externalBankCode).to.eql('BANKY'); pm.expect(body.fromAccountNumber).to.eql(null); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"accountNumber\": \"{{cuentaJuanAhorros}}\",\n  \"movementType\": \"EXTERNAL_TRANSFER\",\n  \"amount\": 80,\n  \"externalBankCode\": \"BANKY\",\n  \"externalAccountNumber\": \"ES9121000418\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "http://{{servidor}}:{{puerto_cuentas}}/api/movimientos"
+          }
+        },
+        {
+          "name": "Pago con Idempotency-Key",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('idempotencyKey', 'pay-' + Date.now());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('pagoId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "{{idempotencyKey}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"accountNumber\": \"{{cuentaJoseAhorros}}\",\n  \"movementType\": \"PAYMENT\",\n  \"amount\": -25\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "http://{{servidor}}:{{puerto_cuentas}}/api/movimientos"
+          }
+        },
+        {
+          "name": "Repetir pago con la misma Idempotency-Key (200, sin duplicar)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('Returns the original movement', () => pm.expect(body.id).to.eql(Number(pm.collectionVariables.get('pagoId'))));",
+                  "pm.test('Balance was debited only once', () => pm.expect(body.fromBalanceAfter).to.eql(1400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "{{idempotencyKey}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"accountNumber\": \"{{cuentaJoseAhorros}}\",\n  \"movementType\": \"PAYMENT\",\n  \"amount\": -25\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "http://{{servidor}}:{{puerto_cuentas}}/api/movimientos"
+          }
+        },
+        {
+          "name": "Signo de monto invalido (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
+                  "pm.test('Business code ACC-2002', () => pm.expect(pm.response.json().code).to.eql('ACC-2002'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"accountNumber\": \"{{cuentaJoseAhorros}}\",\n  \"movementType\": \"DEPOSIT\",\n  \"amount\": -10\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "http://{{servidor}}:{{puerto_cuentas}}/api/movimientos"
+          }
+        },
+        {
+          "name": "Listar movimientos de una cuenta",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const content = pm.response.json().content;",
+                  "pm.test('Has the withdrawal and the payment, newest first', () => { pm.expect(content.length).to.eql(2); pm.expect(content[0].movementType).to.eql('PAYMENT'); });",
+                  "pm.test('Amounts are signed from the account perspective', () => content.forEach(m => pm.expect(m.signedAmount).to.be.below(0)));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "http://{{servidor}}:{{puerto_cuentas}}/api/movimientos?accountNumber={{cuentaJoseAhorros}}&page=0&size=20"
+          }
+        },
+        {
+          "name": "Obtener movimiento",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Returns the withdrawal', () => pm.expect(pm.response.json().movementType).to.eql('WITHDRAWAL'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "http://{{servidor}}:{{puerto_cuentas}}/api/movimientos/{{movimientoId}}"
+          }
+        },
+        {
+          "name": "Actualizar descripcion del movimiento (PATCH)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('Description changed, amount did not', () => { pm.expect(body.description).to.eql('ATM Otavalo'); pm.expect(body.amount).to.eql(575); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"ATM Otavalo\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "http://{{servidor}}:{{puerto_cuentas}}/api/movimientos/{{movimientoId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Reportes",
+      "item": [
+        {
+          "name": "Estado de cuenta de Marianela Montalvo",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const today = new Date();",
+                  "const start = new Date(today.getTime() - 30 * 24 * 60 * 60 * 1000);",
+                  "pm.collectionVariables.set('fechaInicio', start.toISOString().slice(0, 10));",
+                  "pm.collectionVariables.set('fechaFin', new Date(today.getTime() + 24 * 60 * 60 * 1000).toISOString().slice(0, 10));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('Statement belongs to Marianela Montalvo', () => pm.expect(body.clientName).to.eql('Marianela Montalvo'));",
+                  "const checking = body.accounts.find(a => a.accountNumber === pm.collectionVariables.get('cuentaMarianelaCorriente'));",
+                  "const savings = body.accounts.find(a => a.accountNumber === pm.collectionVariables.get('cuentaMarianelaAhorros'));",
+                  "pm.test('Checking: initial 100, movement 600, available 700', () => { pm.expect(checking.initialBalance).to.eql(100); pm.expect(checking.movements[0].amount).to.eql(600); pm.expect(checking.availableBalance).to.eql(700); });",
+                  "pm.test('Savings: initial 540, movement -540, available 0', () => { pm.expect(savings.initialBalance).to.eql(540); pm.expect(savings.movements[0].amount).to.eql(-540); pm.expect(savings.movements[0].balanceAfter).to.eql(0); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clientId\": \"1045789632\",\n  \"startDate\": \"{{fechaInicio}}\",\n  \"endDate\": \"{{fechaFin}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "http://{{servidor}}:{{puerto_cuentas}}/api/reportes"
+          }
+        },
+        {
+          "name": "Estado de cuenta con rango invertido (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
+                  "pm.test('Business code ACC-3001', () => pm.expect(pm.response.json().code).to.eql('ACC-3001'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clientId\": \"1045789632\",\n  \"startDate\": \"2022-02-10\",\n  \"endDate\": \"2022-02-01\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "http://{{servidor}}:{{puerto_cuentas}}/api/reportes"
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Eliminar cliente",
+      "item": [
+        {
+          "name": "Eliminar cliente (borrado logico)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('204 No Content', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "url": "http://{{servidor}}:{{puerto_clientes}}/api/clientes/{{nuevoClientId}}"
+          }
+        },
+        {
+          "name": "Cliente eliminado queda inactivo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Status is INACTIVE', () => pm.expect(pm.response.json().status).to.eql('INACTIVE'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "http://{{servidor}}:{{puerto_clientes}}/api/clientes/{{nuevoClientId}}"
+          }
+        },
+        {
+          "name": "Cuenta del cliente eliminado queda inactiva (via RabbitMQ)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "setTimeout(() => {}, 4000);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Account was deactivated asynchronously', () => pm.expect(pm.response.json().status).to.eql('INACTIVE'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "http://{{servidor}}:{{puerto_cuentas}}/api/cuentas/{{cuentaNuevoCliente}}"
+          }
+        },
+        {
+          "name": "Activar cuenta de cliente inactivo (422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('422 Unprocessable Content', () => pm.response.to.have.status(422));",
+                  "pm.test('Business code ACC-1003', () => pm.expect(pm.response.json().code).to.eql('ACC-1003'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"ACTIVE\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "http://{{servidor}}:{{puerto_cuentas}}/api/cuentas/{{cuentaNuevoCliente}}"
+          }
+        }
+      ]
+    }
+  ]
+}

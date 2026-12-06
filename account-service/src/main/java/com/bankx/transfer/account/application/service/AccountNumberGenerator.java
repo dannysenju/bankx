@@ -30,6 +30,6 @@ public class AccountNumberGenerator {
         }
 
         sequence.setLastNumber(next);
-        return accountType.getNumberPrefix() + String.format(SEQUENCE_FORMAT, Long.valueOf(next));
+        return accountType.getNumberPrefix() + String.format(SEQUENCE_FORMAT, next);
     }
 }
